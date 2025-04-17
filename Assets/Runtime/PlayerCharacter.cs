@@ -14,6 +14,13 @@ public enum Stance
 {
     Stand,
     Crouch,
+    Slide,
+}
+
+public struct CharacterState
+{
+    public bool Grounded;
+    public Stance Stance;
 }
 
 public struct CharacterInput
@@ -36,17 +43,26 @@ public class PlayerCharacter : MonoBehaviour, ICharacterController
     [SerializeField] private float crouchSpeed = 5f;
     [SerializeField] private float walkResponse = 25f;
     [SerializeField] private float crouchResponse = 20f;
+    [Space] [SerializeField] private float airSpeed = 15f;
+    [SerializeField] private float airAcceleration = 70f;
     [Space] [SerializeField] private float jumpSpeed = 20f;
-    [Range(0f,1f)][SerializeField] private float jumpSustainGravity = 0.4f;
+    [Range(0f, 1f)] [SerializeField] private float jumpSustainGravity = 0.4f;
     [SerializeField] private float gravity = -80f;
+    [SerializeField] private float slideStartSpeed = 25f;
+    [SerializeField] private float slideEndSpeed = 15f;
+    [SerializeField] private float slideFriction = 0.8f;
+    [SerializeField] private float slideSteerAcceleration = 5f;
+    [SerializeField] private float slideGravity = -90f;
     [Space] [SerializeField] private float standHeight = 2f;
     [SerializeField] private float crouchHeight = 1f;
     [SerializeField] private float crouchHeightResponse = 15f;
     [Range(0f, 1f)] [SerializeField] private float standCameraTargetHeight = 0.9f;
     [Range(0f, 1f)] [SerializeField] private float crouchCameraTargetHeight = 0.7f;
-    
-    private Stance _stance = Stance.Stand;
 
+
+    private CharacterState _state;
+    private CharacterState _lastState;
+    private CharacterState _tempState;
     private Collider[] _uncrouchOverlapResults;
     private Quaternion _requestedRotation;
     private Vector3 _requestedMovement;
@@ -56,7 +72,9 @@ public class PlayerCharacter : MonoBehaviour, ICharacterController
 
     public void Intialize()
     {
-        _stance = Stance.Stand;
+        _state.Stance = Stance.Stand;
+        _lastState = _state;
+
         _uncrouchOverlapResults = new Collider[8];
         motor.CharacterController = this;
     }
@@ -96,7 +114,7 @@ public class PlayerCharacter : MonoBehaviour, ICharacterController
         var normalizedHeight = currentHeight / standHeight;
 
         var cameraTargetHeight = currentHeight * (
-            _stance is Stance.Stand
+            _state.Stance is Stance.Stand
                 ? standCameraTargetHeight
                 : crouchCameraTargetHeight
         );
@@ -111,7 +129,7 @@ public class PlayerCharacter : MonoBehaviour, ICharacterController
             a: root.localScale,
             b: rootTargetScale,
             t: 1f - Mathf.Exp(-crouchHeightResponse * deltaTime)
-        ); 
+        );
     }
 
     /// <summary>
@@ -126,33 +144,138 @@ public class PlayerCharacter : MonoBehaviour, ICharacterController
                 direction: _requestedMovement,
                 surfaceNormal: motor.GroundingStatus.GroundNormal
             ) * _requestedMovement.magnitude;
+            //Slide
+            var moving = groundedMovement.sqrMagnitude > 0f;
+            var crouching = _state.Stance is Stance.Crouch;
+            var wasStanding = _lastState.Stance is Stance.Stand;
+            var wasInAir = !_lastState.Grounded;
+            if (moving && crouching && (wasStanding || wasInAir))
+            {
+                _state.Stance = Stance.Slide;
 
-            var speed = _stance is Stance.Stand
-                ? walkSpeed
-                : crouchSpeed * 0.5f;
-            
-            var response = _stance is Stance.Stand
-                ? walkResponse
-                : crouchResponse;
-            var targetVelocity = groundedMovement * speed;
-            currentVelocity = Vector3.Lerp(
-                a: currentVelocity,
-                b: targetVelocity,
-                t: 1f - Mathf.Exp(-response * deltaTime)
-            );
+                var slideSpeed = Mathf.Max(slideStartSpeed, currentVelocity.magnitude);
+                currentVelocity = motor.GetDirectionTangentToSurface(
+                    direction: currentVelocity,
+                    surfaceNormal: motor.GroundingStatus.GroundNormal
+                ) * slideSpeed;
+            }
+
+            //Normal movement on the ground
+            if (_state.Stance is Stance.Stand or Stance.Crouch)
+            {
+                var speed = _state.Stance is Stance.Stand
+                    ? walkSpeed
+                    : crouchSpeed * 0.5f;
+
+                var response = _state.Stance is Stance.Stand
+                    ? walkResponse
+                    : crouchResponse;
+                var targetVelocity = groundedMovement * speed;
+                currentVelocity = Vector3.Lerp(
+                    a: currentVelocity,
+                    b: targetVelocity,
+                    t: 1f - Mathf.Exp(-response * deltaTime)
+                );
+            }
+            //Continue sliding
+            else
+            {
+                currentVelocity -= currentVelocity * slideFriction * deltaTime;
+
+                //Slope
+                {
+                    var force = Vector3.ProjectOnPlane(
+                        vector: -motor.CharacterUp,
+                        planeNormal: motor.GroundingStatus.GroundNormal) * slideGravity;
+                    currentVelocity -= force * deltaTime;
+                }
+
+                //Steer
+                {
+                    var currentSpeed = currentVelocity.magnitude;
+                    var targetVelocity = groundedMovement * currentSpeed;
+                    var steerForce = (targetVelocity - currentVelocity) * slideSteerAcceleration * deltaTime;
+                    currentVelocity += steerForce;
+                    currentVelocity = Vector3.ClampMagnitude(currentVelocity, currentSpeed);
+                }
+
+                if (currentVelocity.magnitude < slideEndSpeed)
+                {
+                    _state.Stance = Stance.Crouch;
+                }
+            }
         }
         else
         {
+            //Movement in the air
+            if (_requestedMovement.sqrMagnitude > 0f)
+            {
+                //Requested movement projected onto movement plane.
+                var planarMovement = Vector3.ProjectOnPlane(
+                    vector: _requestedMovement,
+                    planeNormal: motor.CharacterUp
+                ).normalized * _requestedMovement.magnitude;
+
+                //Current velocity on movement plane
+                var currentPlanarVelocity = Vector3.ProjectOnPlane(
+                    vector: currentVelocity,
+                    planeNormal: motor.CharacterUp
+                );
+
+                //Calculate the force to apply to the current velocity
+                var movementForce = planarMovement * airAcceleration * deltaTime;
+
+                // if moving slower than the max air speed, treat the movementforce as a simple steering force
+                if (currentPlanarVelocity.magnitude < airSpeed)
+                {
+                    var targetPlanarVelocity = currentPlanarVelocity + movementForce;
+
+                    //Limit the speed on air
+                    targetPlanarVelocity = Vector3.ClampMagnitude(
+                        vector: targetPlanarVelocity,
+                        maxLength: airSpeed
+                    );
+                    currentVelocity += targetPlanarVelocity - currentPlanarVelocity;
+                }
+                //Otherwise nerf the force to not go faster than the max air speed
+                else if (Vector3.Dot(currentPlanarVelocity, movementForce) > 0f)
+                {
+                    var ConsrainedMovementForce = Vector3.ProjectOnPlane(
+                        vector: movementForce,
+                        planeNormal: currentPlanarVelocity.normalized);
+                    movementForce = ConsrainedMovementForce;
+                }
+
+                //Prevent air-climbing steep places
+                if (motor.GroundingStatus.FoundAnyGround)
+                {
+                    if (Vector3.Dot(movementForce, currentVelocity + movementForce) > 0f)
+                    {
+                        var obstruionNormal = Vector3.Cross(
+                            motor.CharacterUp,
+                            Vector3.Cross(
+                                motor.CharacterUp,
+                                motor.GroundingStatus.GroundNormal
+                            )
+                        ).normalized;
+                    }
+                }
+
+                currentVelocity += movementForce;
+            }
+
+            //Gravity
             var effectiveGravity = gravity;
             var verticalSpeed = Vector3.Dot(currentVelocity, motor.CharacterUp);
-            if(_requestedSustainedJump && verticalSpeed > 0f)
+            if (_requestedSustainedJump && verticalSpeed > 0f)
                 effectiveGravity *= jumpSustainGravity;
             currentVelocity += motor.CharacterUp * effectiveGravity * deltaTime;
         }
 
         if (_requestedJump)
         {
-            _requestedJump = false;
+            _requestedJump = false; //unset jump
+            _requestedCrouch = false; //unset crouch
             //unstick from ground
             motor.ForceUnground(time: 0.1f);
 
@@ -169,15 +292,11 @@ public class PlayerCharacter : MonoBehaviour, ICharacterController
     /// </summary>
     public void BeforeCharacterUpdate(float deltaTime)
     {
+        _tempState = _state;
         // Update the motor's height based on the stance
-        if (_stance is Stance.Stand && _requestedCrouch)
+        if (_state.Stance is Stance.Stand && _requestedCrouch)
         {
-            _stance = Stance.Crouch;
-            motor.SetCapsuleDimensions(
-                radius: motor.Capsule.radius,
-                height: crouchHeight,
-                yOffset: crouchHeight * 0.5f
-            );
+            _state.Stance = Stance.Crouch;
         }
     }
 
@@ -187,6 +306,10 @@ public class PlayerCharacter : MonoBehaviour, ICharacterController
     /// </summary>
     public void PostGroundingUpdate(float deltaTime)
     {
+        if (!motor.GroundingStatus.IsStableOnGround && _state.Stance is Stance.Slide)
+        {
+            _state.Stance = Stance.Crouch;
+        }
     }
 
 
@@ -195,7 +318,7 @@ public class PlayerCharacter : MonoBehaviour, ICharacterController
     /// </summary>
     public void AfterCharacterUpdate(float deltaTime)
     {
-        if (!_requestedCrouch && _stance is Stance.Crouch)
+        if (!_requestedCrouch && _state.Stance is Stance.Crouch)
         {
             motor.SetCapsuleDimensions(
                 radius: motor.Capsule.radius,
@@ -217,9 +340,13 @@ public class PlayerCharacter : MonoBehaviour, ICharacterController
             }
             else
             {
-                _stance = Stance.Stand;
+                _state.Stance = Stance.Stand;
             }
         }
+
+        // Update the state to reflect the relevant motor state
+        _state.Grounded = motor.GroundingStatus.IsStableOnGround;
+        _lastState = _tempState;
     }
 
 
