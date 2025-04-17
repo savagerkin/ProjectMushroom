@@ -38,7 +38,15 @@ public struct CharacterInput
 public class PlayerCharacter : MonoBehaviour, ICharacterController
 {
     //// Code from "Beans" Youtube channel
-    [SerializeField] private Transform root;
+
+    /// BE CAREFUL!! Since if you turn this off, you also need to turn of crouching, since it does not work properly
+    /// And you can also still jump, if jump is on.
+    [SerializeField] private bool moveOn = true;
+    [SerializeField] private bool rotationOn = true;
+    [SerializeField] private bool jumpOn = true;
+    [SerializeField] private bool crouchOn = true;
+    [SerializeField] private bool slideOn = true;
+    [Space] [SerializeField] private Transform root;
     [SerializeField] private KinematicCharacterMotor motor;
     [SerializeField] private Transform cameraTarget;
     [SerializeField] private float speed = 5f;
@@ -86,26 +94,39 @@ public class PlayerCharacter : MonoBehaviour, ICharacterController
     public void UpdateInput(CharacterInput input)
     {
         // Update the motor's rotation based on the input
-        _requestedRotation = input.Rotation;
-        _requestedMovement = new Vector3(input.Move.x, 0f, input.Move.y);
-        _requestedMovement = Vector3.ClampMagnitude(_requestedMovement, 1f);
-        _requestedMovement = input.Rotation * _requestedMovement;
-        _requestedJump = input.Jump || _requestedJump;
-        _requestedSustainedJump = input.JumpSustain;
-        var wasRequestingCrouch = _requestedCrouch;
-        _requestedCrouch = input.Crouch switch
+        if(rotationOn) _requestedRotation = input.Rotation;
+        
+        // Update the motor's movement based on the input
+        if (moveOn)
         {
-            CrouchInput.Toggle => !_requestedCrouch,
-            CrouchInput.None => _requestedCrouch,
-            _ => true,
-        };
-        if (_requestedCrouch && !wasRequestingCrouch)
-        {
-            _requestedCrouchInAir = !_state.Grounded;
+            _requestedMovement = new Vector3(input.Move.x, 0f, input.Move.y);
+            _requestedMovement = Vector3.ClampMagnitude(_requestedMovement, 1f);
+            _requestedMovement = input.Rotation * _requestedMovement;
         }
-        else if (!_requestedCrouch && wasRequestingCrouch)
+        // Jump turn on or off
+        if (jumpOn)
         {
-            _requestedCrouchInAir = false;
+            _requestedJump = input.Jump || _requestedJump;
+            _requestedSustainedJump = input.JumpSustain;
+        }
+        // Crouch turn on or off
+        if (crouchOn)
+        {
+            var wasRequestingCrouch = _requestedCrouch;
+            _requestedCrouch = input.Crouch switch
+            {
+                CrouchInput.Toggle => !_requestedCrouch,
+                CrouchInput.None => _requestedCrouch,
+                _ => true,
+            };
+            if (_requestedCrouch && !wasRequestingCrouch)
+            {
+                _requestedCrouchInAir = !_state.Grounded;
+            }
+            else if (!_requestedCrouch && wasRequestingCrouch)
+            {
+                _requestedCrouchInAir = false;
+            }
         }
     }
 
@@ -203,7 +224,7 @@ public class PlayerCharacter : MonoBehaviour, ICharacterController
                     b: targetVelocity,
                     t: 1f - Mathf.Exp(-response * deltaTime)
                 );
-                _state.Acceleration =( moveVelocity - currentVelocity) / deltaTime;
+                _state.Acceleration = (moveVelocity - currentVelocity) / deltaTime;
                 currentVelocity = moveVelocity;
             }
             //Continue sliding
@@ -330,6 +351,11 @@ public class PlayerCharacter : MonoBehaviour, ICharacterController
         if (_state.Stance is Stance.Stand && _requestedCrouch)
         {
             _state.Stance = Stance.Crouch;
+            motor.SetCapsuleDimensions(
+                radius: motor.Capsule.radius,
+                height: crouchHeight,
+                yOffset: crouchHeight * 0.5f
+            );
         }
     }
 
