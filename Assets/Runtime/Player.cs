@@ -6,6 +6,8 @@ public class Player : MonoBehaviour
     // Code from "Beans" Youtube channel
     [SerializeField] private PlayerCharacter playerCharacter;
     [SerializeField] private PlayerCamera playerCamera;
+    [SerializeField] private CameraSpring cameraSpring;
+    [SerializeField] private CameraLean cameraLean;
     private PlayerInputActions _inputActions;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
@@ -17,6 +19,9 @@ public class Player : MonoBehaviour
 
         playerCharacter.Intialize();
         playerCamera.Initialize(playerCharacter.GetCameraTarget());
+
+        cameraSpring.Initialize();
+        cameraLean.Initialize();
     }
 
     private void OnDestroy()
@@ -35,8 +40,9 @@ public class Player : MonoBehaviour
             Look = input.Look.ReadValue<Vector2>(),
         };
         //Get the camera input and update the camera
+        var cameraTarget = playerCharacter.GetCameraTarget();
         playerCamera.UpdateRotation(cameraInput);
-        playerCamera.UpdatePosition(playerCharacter.GetCameraTarget());
+        playerCamera.UpdatePosition(cameraTarget);
         //Get the character input and update the character
         var characterInput = new CharacterInput
         {
@@ -50,6 +56,16 @@ public class Player : MonoBehaviour
         };
         playerCharacter.UpdateInput(characterInput);
         playerCharacter.UpdateBody(deltaTime);
+    }
+
+    private void LateUpdate()
+    {
+        var deltaTime = Time.deltaTime;
+        //Update the camera spring
+        var cameraTarget = playerCharacter.GetCameraTarget();
+        cameraSpring.UpdateSpring(deltaTime, cameraTarget.up);
+        var state = playerCharacter.GetState();
+        cameraLean.UpdateLean(deltaTime, state.Acceleration, cameraTarget.up);
     }
 
     private void LockCursor()
