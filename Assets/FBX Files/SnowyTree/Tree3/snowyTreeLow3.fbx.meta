@@ -3,27 +3,7 @@ guid: b208285996949eb4ea177708bbd49c5d
 ModelImporter:
   serializedVersion: 22200
   internalIDToNameTable: []
-  externalObjects:
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: pngegg.001
-    second: {fileID: 2100000, guid: 31c8a465b2a57d746a86bba7a5e1b069, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: "t\u0131rek.001"
-    second: {fileID: 2100000, guid: 017e2b27512d160489561c409cbffa97, type: 2}
-  - first:
-      type: UnityEngine:Texture2D
-      assembly: UnityEngine.CoreModule
-      name: image
-    second: {fileID: 2800000, guid: 2f4e46133b8167f4b9c89d2168d5e260, type: 3}
-  - first:
-      type: UnityEngine:Texture2D
-      assembly: UnityEngine.CoreModule
-      name: pinetree
-    second: {fileID: 2800000, guid: 78af62876e7c18d459610a6f89b0c380, type: 3}
+  externalObjects: {}
   materials:
     materialImportMode: 2
     materialName: 0

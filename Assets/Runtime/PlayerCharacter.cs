@@ -39,13 +39,14 @@ public class PlayerCharacter : MonoBehaviour, ICharacterController
 {
     //// Code from "Beans" Youtube channel
 
-    /// BE CAREFUL!! Since if you turn this off, you also need to turn of crouching, since it does not work properly
-    /// And you can also still jump, if jump is on.
+    /// Elements to control if specific actions are enabled or not
     [SerializeField] private bool moveOn = true;
     [SerializeField] private bool rotationOn = true;
     [SerializeField] private bool jumpOn = true;
     [SerializeField] private bool crouchOn = true;
     [SerializeField] private bool slideOn = true;
+    
+    
     [Space] [SerializeField] private Transform root;
     [SerializeField] private KinematicCharacterMotor motor;
     [SerializeField] private Transform cameraTarget;
