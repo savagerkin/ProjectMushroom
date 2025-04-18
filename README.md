@@ -26,3 +26,6 @@ So first I commit, the commits name is "T-readme-update", then I tag my commit w
 3. Then I create a new branch from this main branch, name it "F-terrain-changes" if I have something to change inside my new branch "F-terrain-changes", I name my commit "F-change-trees", and tag my commit "F-trees-added".
 
 4. If I merge my  "F-terrain-changes" to "main" branch, I name the tag of the merge to "v0.1.0"
+
+
+Thanks for reading
