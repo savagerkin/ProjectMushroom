@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: InteractiveSnow
+  m_Shader: {fileID: 4800000, guid: 3f118c25e8167324fa559cec89b5bdec, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _MainTex:
+        m_Texture: {fileID: 2800000, guid: 31642bb6a1342074d94ce53bd2bb8b69, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Noise:
+        m_Texture: {fileID: 2800000, guid: 8a0339ec47417ef4a9a4f293bf3f9ef0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _Normal:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SparkleNoise:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _MaxTessDistance: 100
+    - _NoiseScale: 0.1
+    - _NoiseWeight: 0.24
+    - _PathBlending: 3
+    - _RimPower: 20
+    - _SnowDepth: 2
+    - _SnowHeight: 0.49
+    - _SnowNormalStrength: 1
+    - _SnowTextureOpacity: 0.135
+    - _SnowTextureScale: 0.178
+    - _SparkCutoff: 0.8
+    - _SparkleScale: 0
+    - _Tess: 32
+    m_Colors:
+    - _Color: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+    - _PathColorIn: {r: 0.5, g: 0.5, b: 0.7, a: 1}
+    - _PathColorOut: {r: 0.16571736, g: 0.19054542, b: 0.7169812, a: 1}
+    - _RimColor: {r: 0.1981132, g: 0.1981132, b: 0.1981132, a: 1}
+    - _ShadowColor: {r: 0.23762906, g: 0.45100817, b: 0.5660378, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
