@@ -4,14 +4,12 @@ using System.Collections.Generic;
 
 public static class TerrainMeshExporter
 {
-    // 1) Üst menü: GameObject → Export Terrain To Mesh
     [MenuItem("GameObject/Export Terrain To Mesh", false, 20)]
     static void ExportTerrainFromGameObject()
     {
         Export(Selection.activeGameObject?.GetComponent<Terrain>());
     }
 
-    // 2) Sağ-tık menüsü: Inspector’daki Terrain component başlığına sağ tıklayınca çıkacak
     [MenuItem("CONTEXT/Terrain/Export Terrain To Mesh", false, 150)]
     static void ExportTerrainFromContext(MenuCommand cmd)
     {
