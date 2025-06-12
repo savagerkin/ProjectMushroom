@@ -45,7 +45,7 @@ Material:
     - _NoiseScale: 0.1
     - _NoiseWeight: 0.24
     - _PathBlending: 3
-    - _RimPower: 20
+    - _RimPower: 11.2
     - _SnowDepth: 2
     - _SnowHeight: 0.49
     - _SnowNormalStrength: 1

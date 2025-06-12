@@ -16,7 +16,7 @@ Shader "Custom/Snow Interactive" {
         [Space]
         [Header(Snow)]
         [HDR]_Color("Snow Color", Color) = (0.5,0.5,0.5,1)
-        [HDR]_PathColorIn("Snow Path Color In", Color) = (0.5,0.5,0.7,1)
+        [HDR]_PathColorIn("Snow Path Color In", 2D) = "white" {}
         [HDR]_PathColorOut("Snow Path Color Out", Color) = (0.5,0.5,0.7,1)
         _PathBlending("Snow Path Blending", Range(0,3)) = 0.3
         _MainTex("Snow Texture", 2D) = "white" {}
@@ -72,7 +72,10 @@ Shader "Custom/Snow Interactive" {
     ENDHLSL
  
     SubShader{
-        Tags{ "RenderType" = "Opaque" "RenderPipeline" = "UniversalPipeline"}
+        Tags{   "RenderType" = "Opaque"
+                "RenderPipeline" = "UniversalPipeline"
+                "TerrainCompatible" = "True"
+                "SplatCount" = "4" }
  
         Pass{
             Tags { "LightMode" = "UniversalForward" }
