@@ -13,7 +13,7 @@ F-terrain-implementation
 
 
 
-Rules when commeting, with example:
+Rules when commiting, with example:
 
 1. So first I commit, the commits name is "T-readme-changes", then I tag my commit with v0.0.1 (I am on "main" branch)
 
